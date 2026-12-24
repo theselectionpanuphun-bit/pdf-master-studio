@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pdf-master-studio"
+version = "1.2.1"
+description = "Hybrid PDF editor, OCR and scan enhancement"
+requires-python = ">=3.12"
+license = "AGPL-3.0-only"
+authors = [{ name = "Kasidit Y." }]
+
+[tool.setuptools.packages.find]
+where = ["packages"]
+
+[tool.pytest.ini_options]
+pythonpath = ["packages", "."]
+testpaths = ["tests/unit", "tests/integration"]
+filterwarnings = ["ignore::DeprecationWarning"]

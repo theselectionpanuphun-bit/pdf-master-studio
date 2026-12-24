@@ -1,0 +1,15 @@
+**/node_modules
+**/__pycache__
+.venv
+.tools
+.git
+.env
+build
+dist
+apps/web/dist
+apps/web/public/pdfjs
+apps/web/test-results
+storage
+tests
+docs/*
+!docs/LICENSES.md

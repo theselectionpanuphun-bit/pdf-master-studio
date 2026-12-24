@@ -1,0 +1,3 @@
+-r requirements.txt
+comtypes==1.5.1; sys_platform == "win32"
+pyside6==6.12.1

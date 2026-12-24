@@ -1,0 +1,16 @@
+.tools/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+dist/
+build/
+storage/
+test-results/
+playwright-report/
+*.db
+*.db-*
+apps/web/public/pdfjs/
+tests/fixtures/generated/

@@ -1,0 +1,7 @@
+-r requirements-desktop.txt
+httpx==0.29.0
+pefile==2024.8.26
+psutil==7.2.2
+pyinstaller==6.22.3
+pytest==9.2.0
+pytest-xdist==3.9.0

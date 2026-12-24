@@ -1,0 +1,77 @@
+# From the repository root:
+#   cp .env.example .env   (then set the passwords)
+#   docker compose --env-file .env -f deployment/docker/compose.yml up -d --build
+name: pdf-master-studio
+
+x-app: &app
+  image: pdf-master-studio:1.0.0
+  env_file: ../../.env
+  environment:
+    PMS_MODE: web
+    PMS_STORAGE_DIR: /data
+    PMS_DATABASE_URL: postgresql+psycopg://pms:${POSTGRES_PASSWORD:?set it in .env}@db:5432/pms
+  volumes: [data:/data]
+  read_only: true
+  tmpfs: ["/tmp:size=2g"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [internal]
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: pms
+      POSTGRES_DB: pms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pms"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+    networks: [internal]
+
+  migrate:
+    <<: *app
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile
+    command: ["python", "-m", "apps.api.manage"]
+    depends_on:
+      db: {condition: service_healthy}
+    restart: "no"
+
+  api:
+    <<: *app
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/config"]
+      interval: 15s
+      start_period: 40s
+    restart: unless-stopped
+
+  worker:  # more throughput: docker compose up --scale worker=3
+    <<: *app
+    command: ["python", "-m", "batch_engine.worker"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.28-alpine
+    volumes: ["../nginx/default.conf:/etc/nginx/conf.d/default.conf:ro"]
+    ports: ["${PMS_HTTP_PORT:-8080}:80"]
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+    networks: [internal, public]
+
+networks:
+  internal: {internal: true}  # documents cannot leave: api and worker have no route to the internet
+  public: {}
+
+volumes:
+  db:
+  data:
